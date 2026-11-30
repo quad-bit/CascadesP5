@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+bower_repo/
+yarn.lock
+
+# Build & output artifacts
+dist/
+build/
+coverage/
+*.d.ts
+
+# Environment & local secrets
+.env
+.env.*
+*.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
