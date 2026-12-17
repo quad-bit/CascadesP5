@@ -1,7 +1,7 @@
-precision mediump float;
+precision highp float;
 
 varying vec2 vTexCoord;
-varying vec2 vScreenPos;
+uniform vec2 uResolution;
 
 void main() 
 {
@@ -9,5 +9,6 @@ void main()
 
     // R : x, G : y, B : one for scene element fragments.. by default 
     // framebuffer is cleared with B : 0
-    gl_FragColor = vec4(vScreenPos.x, vScreenPos.y, 1.0, 1.0);
+    // gl_FragColor = vec4(vScreenPos.x, vScreenPos.y, 1.0, 1.0);
+    gl_FragColor = vec4(gl_FragCoord.x/uResolution.x, 1.0 - gl_FragCoord.y/uResolution.y, 1.0, 1.0);
 }
