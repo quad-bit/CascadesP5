@@ -1,7 +1,7 @@
 // import { imageBits } from './bitmap.js';
 // const imageBits = require('./data.js');
 const canvasWidth = 800;
-const canvasHeight = 400;
+const canvasHeight = 800;
 
 let cnv;
 let canvasRect;
@@ -81,25 +81,29 @@ class Vec2
 
 async function setup()
 {
-    pixel_density = pixelDensity(); 
+    // pixel_density = 1;
+    // pixelDensity(pixel_density); 
+    pixel_density =  pixelDensity();
+    console.log("pixelDensity : ", pixel_density);
     cnv = createCanvas(canvasWidth, canvasHeight, WEBGL);
     canvasRect = cnv.elt.getBoundingClientRect();
 
-    // distanceFieldShader = await loadShader("assets/distanceFieldShader.vert", "assets/distanceFieldShader.frag");
-    distanceFieldShader = await loadShader("assets/distanceFieldShader.vert", "assets/distanceFieldColorShader.frag");
-    // jfaShader = await loadShader("assets/jfaShader.vert", "assets/jfaShader.frag");
-    jfaShader = await loadShader("assets/jfaShader.vert", "assets/jfaColorShader.frag");
+    distanceFieldShader = await loadShader("assets/distanceFieldShader.vert", "assets/distanceFieldShader.frag");
+    // distanceFieldShader = await loadShader("assets/distanceFieldShader.vert", "assets/distanceFieldColorShader.frag");
+    jfaShader = await loadShader("assets/jfaShader.vert", "assets/jfaShader.frag");
+    // jfaShader = await loadShader("assets/jfaShader.vert", "assets/jfaColorShader.frag");
     font  = await loadFont('assets/font/Roboto-Medium.ttf');
     textFont(font);
     textSize(20);
 
-    currentJumpFloodRounds = 1;//Math.log2(Math.max(canvasWidth, canvasHeight));
+    currentJumpFloodRounds = 0;
     maxJumpFloodRounds = Math.log2(Math.max(canvasWidth, canvasHeight));
     // Lights
-    lights.push(new Light(-300, -100, "#ff0000", 20.0, true));
-    lights.push(new Light(-300, 100, "red", 20.0, true));
-    lights.push(new Light(300, -100, "red", 20.0, true));
-    lights.push(new Light(300, 100, "#00ff00", 20.0, true));
+    lights.push(new Light(300, -100, "#ff0000", 20.0, true));
+    // lights.push(new Light(300, -300, "#ff0000", 20.0, true));
+    // lights.push(new Light(-300, 100, "red", 20.0, true));
+    // lights.push(new Light(300, -100, "red", 20.0, true));
+    // lights.push(new Light(300, 100, "#00ff00", 10.0, true));
     // lights.push(new Light(0, 0, "blue", 20.0, true));
 
     // walls
@@ -128,7 +132,7 @@ async function setup()
     walls.push(new Wall(-200, -150, canvasHeight, wallThickness, "black" ));
 
     for(let i=0; i<maxDistancefieldFboCount; i++)
-        distanceFieldFbo.push(createFramebuffer({textureFiltering: NEAREST})); 
+        distanceFieldFbo.push(createFramebuffer({format:FLOAT, textureFiltering: NEAREST, depth: false})); 
 }
 
 function BeginFloodFill()
@@ -181,7 +185,7 @@ function keyPressed()
 
     if (key == 'ArrowLeft') 
     {
-        if(currentJumpFloodRounds > 1)
+        if(currentJumpFloodRounds > 0)
             currentJumpFloodRounds--;
     }
     else if (key == 'ArrowRight')
@@ -209,7 +213,7 @@ function setupScene()
         if(light.isOn)
         {
             noStroke();
-            distanceFieldShader.setUniform('uColor', hexToVec4(light.color, 0.5));
+            // distanceFieldShader.setUniform('uColor', hexToVec4(light.color, 0.5));
             fill(light.color);
         }
         else
@@ -237,7 +241,7 @@ function setupScene()
 function displayFrameRate()
 {
     // Display the rounded current frame rate
-    fill("white");
+    fill("black");
     const rate = frameRate() / numSamples;
     avgFrameRates.push(rate);
     frameRateSum += rate;
@@ -256,11 +260,11 @@ function ApplyJumpFlood(stepSize, frameBufferIndex, previousFrameBufferIndex)
     clear();
     shader(jfaShader);
     jfaShader.setUniform('uTex', distanceFieldFbo[previousFrameBufferIndex].color);
-    jfaShader.setUniform('uResolution', [width * pixel_density, height * pixel_density]);
+    jfaShader.setUniform('uResolution', [canvasWidth * pixel_density, canvasHeight * pixel_density]);
     jfaShader.setUniform('uStepSize', [stepSize]);
     noStroke();
     // Draw a geometry covering the screen to trigger the fragment shader
-    plane(width, height);
+    plane(canvasWidth, canvasHeight);
     distanceFieldFbo[frameBufferIndex].end();
 }
 
@@ -274,15 +278,17 @@ function draw()
         // console.log(distanceFieldFrameBufIndexCounter);
     distanceFieldFbo[distanceFieldFrameBufIndexCounter].begin();
     clear();
-    // background("#ffff00");
-    background("#000000");
+    background("#ffffff");
+    // background("#000000");
 
     shader(distanceFieldShader);
-    distanceFieldShader.setUniform('uResolution', [width * pixel_density, height * pixel_density]);
+    // console.log("rese x : ", canvasWidth * pixel_density);
+    distanceFieldShader.setUniform('uResolution', [canvasWidth * pixel_density, canvasHeight * pixel_density]);
     setupScene();
     distanceFieldFbo[distanceFieldFrameBufIndexCounter].end();
 
-    let stepSize = 1.0/2.0;
+    let stepSize = 1.0/(2.0);
+    // let stepSize = max(canvasWidth, canvasHeight);
 
     let prevFboIndex = 0, fboIndex = 0;
     for (let i=0; i<currentJumpFloodRounds; i++)
@@ -292,7 +298,7 @@ function draw()
         // if(tempCounter <= 1)
             // console.log("prev : ", prevFboIndex, " fboIndex : ", fboIndex);
         ApplyJumpFlood(stepSize, fboIndex, prevFboIndex);
-        stepSize = stepSize/2.0;
+        stepSize = stepSize/(2.0);
     }
 
     resetShader();
@@ -303,5 +309,7 @@ function draw()
     // background(210);
 
     displayFrameRate();
+    text('Jumpflood round :' + currentJumpFloodRounds + ", Step size : " + stepSize * 2.0, -width / 2 + 15, -height / 2 + 50);
+
     tempCounter++;
 }
